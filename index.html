@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="沿着课程关系浏览章节与知识点，记录学习进度。">
+  <meta name="theme-color" content="#080e1c">
+  <title>技能树 · 课程示例</title>
+  <link rel="stylesheet" href="./site.css">
+  <script src="./graph.js" type="module"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">示例</span>
+      <span class="brand-divider" aria-hidden="true"></span>
+      <h1>技能树</h1>
+    </div>
+    <div class="masthead-tools">
+      <button class="quiet-button mobile-index" id="show-index" type="button" aria-controls="sidebar" aria-expanded="false">课程索引</button>
+      <button class="quiet-button mobile-index" id="show-details" type="button" aria-controls="sidebar" aria-expanded="false" hidden>详情</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <section class="map-panel" id="map-panel" aria-labelledby="map-title">
+      <header class="map-header">
+        <div class="map-heading">
+          <h2 id="map-title">课程关系图</h2>
+          <p class="map-hint" id="map-hint">
+            <span class="hint-wide">点击节点原地展开。拖动空白处平移，滚轮缩放。</span>
+            <span class="hint-compact">点击节点原地展开。双指缩放。</span>
+          </p>
+        </div>
+        <div class="map-header-tools">
+          <button class="quiet-button" id="overview" type="button">课程总览</button>
+          <button class="quiet-button" id="show-debug" type="button" aria-controls="map-debug" aria-expanded="false">调试</button>
+          <section class="map-debug" id="map-debug" aria-labelledby="map-debug-title" hidden>
+            <h3 id="map-debug-title">图谱调试</h3>
+            <p class="debug-note" id="debug-motion-note" hidden>系统已开启「减少动态效果」。</p>
+            <form id="debug-controls">
+              <div class="debug-actions">
+                <button class="quiet-button debug-scatter" id="scatter-nodes" type="button">打散全部节点</button>
+                <button class="quiet-button" id="reset-debug" type="button">恢复默认</button>
+              </div>
+              <details name="debug-section" open>
+                <summary>水流与尾迹</summary>
+                <fieldset data-dynamics aria-label="水流与尾迹">
+                  <div class="debug-slider">
+                    <label for="flow-speed">河流流速</label><output for="flow-speed">1.00×</output>
+                    <input id="flow-speed" name="flowSpeed" type="range" min="0" max="4" step="0.05" value="1">
+                  </div>
+                  <div class="debug-slider">
+                    <label for="fluid-viscosity">流体黏度</label><output for="fluid-viscosity">1.00×</output>
+                    <input id="fluid-viscosity" name="fluidViscosity" type="range" min="0.25" max="4" step="0.05" value="1">
+                  </div>
+                  <div class="debug-slider">
+                    <label for="diffusivity">物质扩散</label><output for="diffusivity">1.00×</output>
+                    <input id="diffusivity" name="diffusivity" type="range" min="0.1" max="4" step="0.05" value="1">
+                  </div>
+                </fieldset>
+              </details>
+              <details name="debug-section">
+                <summary>节点力学</summary>
+                <fieldset data-dynamics aria-label="节点力学">
+                  <div class="debug-slider">
+                    <label for="spring">连线弹簧刚度</label><output for="spring">1.00×</output>
+                    <input id="spring" name="spring" type="range" min="0" max="8" step="0.05" value="1">
+                  </div>
+                  <div class="debug-slider">
+                    <label for="repulsion">节点斥力</label><output for="repulsion">1.00×</output>
+                    <input id="repulsion" name="repulsion" type="range" min="0.05" max="8" step="0.05" value="1">
+                  </div>
+                  <div class="debug-slider">
+                    <label for="drag">节点阻力</label><output for="drag">1.00×</output>
+                    <input id="drag" name="drag" type="range" min="0.05" max="6" step="0.05" value="1">
+                  </div>
+                  <div class="debug-slider">
+                    <label for="buoyancy">浮力回复</label><output for="buoyancy">1.00×</output>
+                    <input id="buoyancy" name="buoyancy" type="range" min="0" max="8" step="0.05" value="1">
+                  </div>
+                  <div class="debug-slider">
+                    <label for="node-drift">环境扰动</label><output for="node-drift">1.00×</output>
+                    <input id="node-drift" name="drift" type="range" min="0" max="8" step="0.05" value="1">
+                  </div>
+                </fieldset>
+              </details>
+            </form>
+          </section>
+        </div>
+      </header>
+      <div class="viewport" id="viewport" aria-label="课程图谱画布" aria-describedby="map-hint">
+        <canvas id="river" aria-hidden="true"></canvas>
+        <canvas id="edges" aria-hidden="true"></canvas>
+        <div id="world"><div id="nodes"></div></div>
+        <p class="map-status" id="map-status" role="status" aria-live="polite"></p>
+      </div>
+      <footer class="map-footer">
+        <ul class="legend" aria-label="连线图例">
+          <li><i class="line solid" aria-hidden="true"></i>先修关系</li>
+          <li><i class="line association" aria-hidden="true"></i>知识关联</li>
+          <li><i class="line branch" aria-hidden="true"></i>章节层级</li>
+        </ul>
+        <ul class="legend progress-legend" aria-label="学习状态图例">
+          <li data-progress="seen"><i class="progress-dot" aria-hidden="true"></i>接触过</li>
+          <li data-progress="assisted"><i class="progress-dot" aria-hidden="true"></i>提示下完成</li>
+          <li data-progress="independent"><i class="progress-dot" aria-hidden="true"></i>独立完成</li>
+          <li data-progress="review"><i class="progress-dot" aria-hidden="true"></i>待复习</li>
+          <li data-progress="next"><i class="progress-dot" aria-hidden="true"></i>可学下一步</li>
+        </ul>
+        <div class="map-tools" role="group" aria-label="缩放与取景">
+          <button id="zoom-out" type="button" aria-label="缩小" title="缩小"><span aria-hidden="true">&#8722;</span></button>
+          <button id="fit" type="button" aria-label="适配视图，显示整张图谱" title="适配视图"><span class="fit-icon" aria-hidden="true"></span></button>
+          <button id="zoom-in" type="button" aria-label="放大" title="放大"><span aria-hidden="true">+</span></button>
+        </div>
+      </footer>
+    </section>
+    <button class="backdrop" id="backdrop" type="button" tabindex="-1" aria-label="关闭详情面板" hidden></button>
+    <aside class="sidebar" id="sidebar" aria-labelledby="side-header-label">
+      <header class="side-header">
+        <span class="side-header-label" id="side-header-label">课程索引</span>
+        <button class="quiet-button close-sidebar" id="close-sidebar" type="button" aria-label="关闭详情面板">关闭</button>
+      </header>
+      <div class="side-content" id="side-content"></div>
+      <p class="side-footer" id="side-footer">当前展示示例课程。手动标记保存在当前浏览器。</p>
+    </aside>
+  </main>
+  <template id="mastery-template">
+    <label class="mastery"><span>掌握状态</span>
+      <select>
+        <option value="">沿用示例状态</option>
+        <option value="seen">接触过</option>
+        <option value="assisted">提示下完成</option>
+        <option value="independent">独立完成</option>
+        <option value="review">待复习</option>
+        <option value="unknown">待确认</option>
+      </select>
+    </label>
+  </template>
+  <noscript><p class="noscript">课程图谱需要启用 JavaScript 才能显示。</p></noscript>
+</body>
+</html>
